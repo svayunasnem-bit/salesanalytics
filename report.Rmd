@@ -1,0 +1,123 @@
+---
+title: "Sales Analytics Report"
+output: html_document
+date: "2026-06-07"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+devtools::install()
+devtools::document()
+devtools::load_all()
+library(salesanalytics)
+library(dplyr)
+library(ggplot2)
+```
+
+## LOAD + CLEAN DATA
+
+```{r data}
+sales_raw <- load_sales_data(
+  "data-raw/train.csv",
+  "data-raw/stores.csv",
+  "data-raw/holidays_events.csv"
+)
+
+sales_clean <- clean_sales_ts(
+sales_raw,
+fill_na_method = "zero",
+aggregate_level = "weekly"
+)
+
+head(sales_clean)
+```
+
+## METRICS
+
+```{r metrics}
+metrics <- compute_sales_metrics(sales_clean)
+metrics$summary_metrics |>
+dplyr::slice_max(total_sales, n = 10)
+
+plot_sales_trends(metrics$data_with_ma, 45, "GROCERY I")
+
+summary <- create_management_summary(metrics)
+
+summary
+```
+
+## MULTI-STORE COMPARISON
+
+```{r multi-store}
+top_stores <- metrics$summary_metrics %>%
+  group_by(store_nbr) %>%
+  summarise(total = sum(total_sales, na.rm = TRUE)) %>%
+  slice_max(total, n = 10)
+
+top_stores
+```
+
+## TOP STORES PLOT
+
+```{r plot-top-stores}
+ggplot(top_stores, aes(x = reorder(store_nbr, total), y = total)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Top 10 Stores by Sales",
+    x = "Store",
+    y = "Total Sales"
+  )
+```
+
+## ARIMA vs PROPHET
+
+```{r forecast}
+store_id <- 45
+family <- "GROCERY I"
+
+arima <- create_prognosis_arima(
+  sales_clean,
+  store_id = store_id,
+  family = family,
+  h = 30
+)
+
+prophet <- create_prognosis_prophet(
+  sales_clean,
+  store_id = store_id,
+  family = family,
+  h = 30
+)
+
+comparison <- compare_prognosis_models(arima, prophet)
+
+comparison$metrics
+```
+
+## REPORT TEXT
+
+```{r report, echo=FALSE}
+cat(comparison$report)
+```
+
+## HEATMAP STORE × FAMILY
+
+```{r heatmap}
+store_family <- metrics$summary_metrics %>%
+  group_by(store_nbr, family) %>%
+  summarise(total = sum(total_sales), .groups = "drop")
+
+ggplot(store_family, aes(x = store_nbr, y = family, fill = total)) +
+  geom_tile() +
+  scale_fill_viridis_c() +
+  labs(title = "Sales intensity by store and category")
+```
+
+## INSIGHTS
+
+- Prophet generally outperforms ARIMA on this dataset
+- Grocery I dominates revenue across stores
+- Sales are highly concentrated in top stores
+- Seasonal patterns are visible in aggregated trends

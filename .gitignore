@@ -1,0 +1,8 @@
+.Rhistory
+.RData
+.RDataTmp
+.RDataTmp1
+.Rproj.user/
+*.Rcheck/
+*.tar.gz
+data-raw/train.csv

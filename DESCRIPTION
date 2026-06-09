@@ -1,0 +1,19 @@
+Package: salesanalytics
+Type: Package
+Title: Sales Time Series Analytics Package
+Version: 0.1.0
+Authors@R: person(given = "Swajunas", family = "Niemasiew", email = "svayunasnem@gmail.com", role = c("aut", "cre"))
+Description: Package for loading, validating, cleaning, analyzing and forecasting sales time series data.
+License: MIT 
+Encoding: UTF-8
+LazyData: true
+Imports:
+    dplyr,
+    readr,
+    tidyr,
+    lubridate,
+    slider,
+    ggplot2,
+    forecast,
+    prophet
+RoxygenNote: 8.0.0
